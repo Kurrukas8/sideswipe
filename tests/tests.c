@@ -746,6 +746,45 @@ static void nav_watchdog_gives_up_without_navigating(void)
     CHECK(nav_idle(&rig.nav));
 }
 
+// ---- sensitivity
+
+static void sensitivity_levels_span_half_to_double(void)
+{
+    CHECK_NEAR(sensitivity_factor(SENSITIVITY_MIN), 0.5, 1e-9);
+    CHECK_NEAR(sensitivity_factor(SENSITIVITY_DEFAULT), 1.0, 1e-9);
+    CHECK_NEAR(sensitivity_factor(SENSITIVITY_MAX), 2.0, 1e-9);
+    for (int level = SENSITIVITY_MIN + 1; level <= SENSITIVITY_MAX; level++)
+        CHECK(sensitivity_factor(level) > sensitivity_factor(level - 1));
+    CHECK_NEAR(sensitivity_factor(-3), 0.5, 1e-9);  // out-of-range values are pulled back in
+    CHECK_NEAR(sensitivity_factor(40), 2.0, 1e-9);
+}
+
+static void higher_switch_sensitivity_moves_the_strip_further(void)
+{
+    static Rig normal, sensitive;
+    rig_init(&normal);
+    rig_init(&sensitive);
+    sensitive.gesture.pad_fraction = PAD_FRACTION_PER_PAGE / sensitivity_factor(SENSITIVITY_MAX);
+    drag(&normal, 800, 650, 0.6);
+    drag(&sensitive, 800, 650, 0.6);
+
+    CHECK_NEAR(last_render(&sensitive), last_render(&normal) * 2, 1e-6);
+}
+
+static void lower_folder_sensitivity_needs_a_longer_pull(void)
+{
+    static NavRig rig;
+    nav_rig_init(&rig);
+    rig.nav.pad_fraction = NAV_PAD_FRACTION / sensitivity_factor(SENSITIVITY_MIN); // 260 units instead of 130
+    nav_drag(&rig, 300, 520, 300, 300, 0.4); // 220 units: enough at medium, not at low
+    nav_lift(&rig);
+    CHECK(rig.finishes == 1 && rig.result == NAV_NONE);
+
+    nav_drag(&rig, 300, 620, 300, 300, 0.4);
+    nav_lift(&rig);
+    CHECK(rig.finishes == 2 && rig.result == NAV_BACK);
+}
+
 int main(void)
 {
     RUN(pick_target_chooses_resting_page);
@@ -786,6 +825,10 @@ int main(void)
     RUN(a_three_finger_swipe_is_never_mistaken_for_two);
     RUN(a_third_finger_joining_cancels_the_pull);
     RUN(nav_watchdog_gives_up_without_navigating);
+
+    RUN(sensitivity_levels_span_half_to_double);
+    RUN(higher_switch_sensitivity_moves_the_strip_further);
+    RUN(lower_folder_sensitivity_needs_a_longer_pull);
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

@@ -12,7 +12,8 @@
 //   overlay   draws the strip with live window thumbnails
 //   nav       finger positions     -> two-finger back/forward pull
 //   badge     draws the back/forward arrow; tells File Explorer to navigate
-//   startup   start at sign-in, first-run note, settings
+//   startup   start at sign-in, first-run note, saved settings
+//   settings  the Settings window (sensitivity sliders)
 //   main      window, message loop, tray icon, display-synced clock for the glide
 //
 // The program is entirely event-driven: with no fingers on the touchpad it does not run at all.
@@ -27,6 +28,7 @@
 #include "gesture.h"
 #include "nav.h"
 #include "overlay.h"
+#include "settings.h"
 #include "startup.h"
 #include "touch.h"
 #include "winlist.h"
@@ -36,15 +38,17 @@
 
 #define WM_APP_TICK (WM_APP + 1) // one display frame has passed (from the clock thread)
 #define WM_APP_TRAY (WM_APP + 2) // mouse activity on the tray icon
+#define WM_APP_SETTINGS (WM_APP + 3) // open Settings (sent when Sideswipe is started a second time)
 #define WATCHDOG_TIMER 1
 
-enum { MENU_STARTUP = 1, MENU_FOLDERS, MENU_PAUSE, MENU_TOUCHPAD, MENU_EXIT };
+enum { MENU_SETTINGS = 1, MENU_STARTUP, MENU_FOLDERS, MENU_PAUSE, MENU_TOUCHPAD, MENU_EXIT };
 
 static HINSTANCE instance;
 static HWND window;           // hidden; receives touchpad input and tray messages
 static Gesture gesture;       // three fingers: switch apps
 static Nav nav;               // two fingers: back and forward in folders
 static bool folder_swipe;
+static int switch_level, folder_level; // sensitivity, as set in Settings
 static Snapshot snapshot;     // the pages of the swipe in progress
 static bool have_snapshot;
 static bool paused, watchdog_running;
@@ -150,6 +154,28 @@ static void on_touch_frame(const Contact *contacts, int count, int pad_width)
     }
 }
 
+// ---- settings
+
+static void apply_sensitivity(void)
+{
+    gesture.pad_fraction = PAD_FRACTION_PER_PAGE / sensitivity_factor(switch_level);
+    nav.pad_fraction = NAV_PAD_FRACTION / sensitivity_factor(folder_level);
+}
+
+static void on_settings_changed(int new_switch_level, int new_folder_level)
+{
+    if (new_switch_level == switch_level && new_folder_level == folder_level) return;
+    switch_level = new_switch_level;
+    folder_level = new_folder_level;
+    apply_sensitivity();
+    setting_set_sensitivity(switch_level, folder_level);
+}
+
+static void open_settings(void)
+{
+    settings_show(instance, switch_level, folder_level, on_settings_changed);
+}
+
 // ---- tray icon
 
 static void tray_add(void)
@@ -183,6 +209,8 @@ static void tray_menu(void)
 {
     HMENU menu = CreatePopupMenu();
     if (!menu) return;
+    AppendMenuW(menu, MF_STRING, MENU_SETTINGS, L"Settings\x2026");
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING | (startup_enabled() ? MF_CHECKED : 0), MENU_STARTUP, L"Start at sign-in");
     AppendMenuW(menu, MF_STRING | (folder_swipe ? MF_CHECKED : 0), MENU_FOLDERS,
                 L"Two-finger back and forward in folders");
@@ -200,6 +228,9 @@ static void tray_menu(void)
     DestroyMenu(menu);
 
     switch (choice) {
+    case MENU_SETTINGS:
+        open_settings();
+        break;
     case MENU_STARTUP:
         startup_set(!startup_enabled());
         break;
@@ -229,7 +260,7 @@ static void first_run(void)
     int answer = MessageBoxW(NULL,
         L"Start Sideswipe automatically when you sign in to Windows?\n\n"
         L"Sideswipe runs quietly in the system tray, next to the clock. "
-        L"You can change this any time by right-clicking its icon there.",
+        L"Right-click its icon there for settings, or to change this later.",
         APP_NAME, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND);
     startup_set(answer == IDYES);
     startup_mark_first_run_done();
@@ -271,6 +302,10 @@ static LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPAR
 
     case WM_APP_TRAY:
         if (lparam == WM_RBUTTONUP || lparam == WM_LBUTTONUP) tray_menu();
+        return 0;
+
+    case WM_APP_SETTINGS:
+        open_settings();
         return 0;
 
     case WM_MOUSEACTIVATE:
@@ -327,9 +362,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE previous, PWSTR command_line, int 
 
     HANDLE single = CreateMutexW(NULL, TRUE, L"Local\\Sideswipe.Running");
     if (single && GetLastError() == ERROR_ALREADY_EXISTS) {
-        if (!background)
-            MessageBoxW(NULL, L"Sideswipe is already running.\n\nLook for its icon in the system tray, next to the clock.",
-                        APP_NAME, MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+        // Already running. Starting it again by hand opens Settings in the running copy.
+        HWND running = background ? NULL : FindWindowW(WINDOW_CLASS, APP_NAME);
+        if (running) {
+            DWORD process = 0;
+            GetWindowThreadProcessId(running, &process);
+            AllowSetForegroundWindow(process); // let its window come to the front
+            PostMessageW(running, WM_APP_SETTINGS, 0, 0);
+        }
         return 0;
     }
 
@@ -371,6 +411,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE previous, PWSTR command_line, int 
     NavSurface nav_surface = {NULL, badge_begin, badge_progress, badge_finish};
     nav_init(&nav, nav_surface);
     folder_swipe = setting_folder_swipe();
+    switch_level = setting_switch_sensitivity();
+    folder_level = setting_folder_sensitivity();
+    apply_sensitivity();
 
     startup_refresh_path();
     taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
@@ -379,6 +422,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE previous, PWSTR command_line, int 
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        if (settings_handle_message(&msg)) continue;
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }

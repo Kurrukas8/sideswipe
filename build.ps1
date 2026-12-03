@@ -31,10 +31,21 @@ $sources = Get-ChildItem src\*.c | ForEach-Object { $_.FullName }
 # Icon, version details and manifest.
 Invoke-Zig rc /nologo /fo build\sideswipe.res res\sideswipe.rc
 
+# If Sideswipe is running from dist, Windows won't let its file be replaced, but it can be
+# renamed. The running copy carries on from the renamed file until you exit and start the new one.
+Remove-Item dist\Sideswipe.old.exe -ErrorAction SilentlyContinue
+if (Test-Path dist\Sideswipe.exe) {
+    try { [IO.File]::Open("$PSScriptRoot\dist\Sideswipe.exe", 'Open', 'ReadWrite', 'None').Close() }
+    catch {
+        Move-Item dist\Sideswipe.exe dist\Sideswipe.old.exe -Force
+        'Sideswipe is running: exit it from the tray and start dist\Sideswipe.exe to use this build.'
+    }
+}
+
 # -Os and -s keep the exe small; the windows subsystem makes it a program with no console.
 Invoke-Zig cc -target $target -std=c11 -Os -s -municode "-Wl,--subsystem,windows" @warnings `
     @sources build\sideswipe.res -o dist\Sideswipe.exe `
-    -luser32 -lgdi32 -lshell32 -ladvapi32 -ldwmapi -lhid
+    -luser32 -lgdi32 -lshell32 -ladvapi32 -ldwmapi -lhid -lcomctl32
 Remove-Item dist\Sideswipe.pdb -ErrorAction SilentlyContinue
 
 $exe = Get-Item dist\Sideswipe.exe

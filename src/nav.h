@@ -7,7 +7,7 @@
 #include "gesture.h"
 
 // ---- tuning
-#define NAV_PAD_FRACTION  0.13 // share of the pad's width to pull before letting go navigates
+#define NAV_PAD_FRACTION  0.13 // share of the pad's width to pull before letting go navigates, at medium sensitivity
 #define NAV_SLOP_FRACTION 0.03 // movement needed before the gesture picks a direction
 #define NAV_STRAIGHTNESS  2.0  // sideways travel must be this many times the up/down travel
 
@@ -28,6 +28,7 @@ typedef enum { NAV_IDLE, NAV_PENDING, NAV_TRACKING, NAV_IGNORED } NavState;
 
 typedef struct {
     NavSurface surface;
+    double pad_fraction; // share of the pad's width to pull before letting go navigates
     NavState state;
     double anchor_x, anchor_y;
     double amount;

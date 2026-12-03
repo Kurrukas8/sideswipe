@@ -4,7 +4,7 @@
 
 **macOS-style touchpad swipes for Windows.** Swipe three fingers to slide between your apps, and two fingers to go back and forward in folders.
 
-One small file (about 140 KB). Nothing to install, around 2 MB of memory, and it does no work at all unless your fingers are on the touchpad.
+One small file (about 145 KB). Nothing to install, around 2 MB of memory, and it does no work at all unless your fingers are on the touchpad.
 
 <p align="center"><img src="docs/swipe.svg" width="720" alt="Three fingers swipe sideways on the touchpad; the app on screen slides away and the next one glides in."></p>
 
@@ -19,6 +19,8 @@ Then:
 
 - **Three fingers, left or right:** the screen follows your fingers. Let go past halfway, or with a quick flick, and it glides to the next app. Let go early and it springs back.
 - **Two fingers, sideways, in a folder:** pull right to go back, left to go forward. An arrow slides in from the edge; when it turns blue, let go.
+
+Too twitchy, or too much travel? Right-click the tray icon and choose **Settings…** to adjust the sensitivity of each gesture. Running `Sideswipe.exe` again while it is already running opens the same window.
 
 <p align="center"><img src="docs/folders.svg" width="720" alt="Two fingers pull sideways in a folder window; an arrow slides in, turns blue, and the folder goes back, then forward."></p>
 
@@ -36,6 +38,7 @@ Windows may show a "Windows protected your PC" notice the first time, because th
 
 | Item | What it does |
 |---|---|
+| **Settings…** | Two sliders: how sensitive the three-finger swipe is, and how sensitive the two-finger one is. Higher means less finger travel. Changes apply straight away. |
 | **Start at sign-in** | Start Sideswipe automatically when you sign in to Windows. |
 | **Two-finger back and forward in folders** | Switch the File Explorer gesture on or off. |
 | **Pause** | Ignore all swipes until you un-pause. |
@@ -58,15 +61,15 @@ Untick **Start at sign-in**, choose **Exit**, and delete the file. Or run `Sides
 
 ## Tuning
 
-There is no settings file; the feel is set by a few constants in the source, expressed as fractions of the touchpad's width so they behave the same on different hardware.
+Sensitivity is set in **Settings…**. The rest of the feel comes from a few constants in the source, expressed as fractions of the touchpad's width so they behave the same on different hardware.
 
 | Constant | File | What it does |
 |---|---|---|
-| `PAD_FRACTION_PER_PAGE` | `src/gesture.h` | How far across the touchpad three fingers travel to move one full page. Lower = more sensitive. |
+| `PAD_FRACTION_PER_PAGE` | `src/gesture.h` | How far across the touchpad three fingers travel to move one full page, at the middle sensitivity setting. |
 | `FLICK_VELOCITY` | `src/gesture.h` | How fast a release has to be to count as a flick, which switches even after a short swipe. |
 | `SPRING_STIFFNESS` | `src/gesture.h` | How quickly the glide settles after you let go. |
 | `SWIPE_LEFT_IS_NEXT` | `src/gesture.h` | Set to `0` if left and right feel backwards. |
-| `NAV_PAD_FRACTION` | `src/nav.h` | How far two fingers must pull before letting go navigates. |
+| `NAV_PAD_FRACTION` | `src/nav.h` | How far two fingers must pull before letting go navigates, at the middle sensitivity setting. |
 | `DESKTOP_PAGE` | `src/winlist.h` | Set to `0` to swipe between maximized windows only and leave the rest alone. |
 | `SHOW_DESKTOP_BACKDROP` | `src/overlay.h` | Set to `0` for a plain dark backdrop behind the sliding windows. |
 
@@ -95,7 +98,8 @@ This builds `dist\Sideswipe.exe` and runs the tests. Pushing a tag such as `v0.1
 | `src/overlay.c` | Covers the work area during a swipe and draws live DWM thumbnails of the two pages in view, over a thumbnail of the desktop. |
 | `src/nav.c` | Recognises the two-finger sideways pull. |
 | `src/badge.c` | Draws the arrow and sends File Explorer the same back/forward message a mouse's side buttons send. |
-| `src/startup.c` | The start-at-sign-in entry and settings. |
+| `src/startup.c` | The start-at-sign-in entry and saved settings. |
+| `src/settings.c` | The Settings window. |
 | `src/main.c` | Hidden window, message loop, tray icon, and a display-synced clock for the glide. |
 
 The real window switch happens the moment you let go, hidden under the overlay; when the glide ends the overlay disappears and the real windows are already in the same spot. `gesture.c`, `strip.c` and `nav.c` make no Windows calls and are covered by `tests/tests.c`.

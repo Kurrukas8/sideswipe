@@ -1,7 +1,7 @@
 #include <winver.h>
 
-#define VERSION_NUMBERS 0,1,0,0
-#define VERSION_TEXT    "0.1.0"
+#define VERSION_NUMBERS 0,2,0,0
+#define VERSION_TEXT    "0.2.0"
 
 1 ICON "sideswipe.ico"
 1 24 "app.manifest"

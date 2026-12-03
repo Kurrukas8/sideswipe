@@ -5,12 +5,21 @@
 #include <stdbool.h>
 
 // ---- tuning
-#define PAD_FRACTION_PER_PAGE 0.45 // share of the pad's width that moves one full page
+#define PAD_FRACTION_PER_PAGE 0.45 // share of the pad's width that moves one full page, at medium sensitivity
 #define SLOP_FRACTION         0.015 // movement needed before the gesture picks a direction
 #define FLICK_VELOCITY        1.5  // pages/second; a faster release always changes page
 #define FLICK_DEAD_ZONE       0.15 // after a full page, a flick needs this much extra travel
 #define SPRING_STIFFNESS      22.0 // higher = the release glide settles faster
 #define SWIPE_LEFT_IS_NEXT    1    // set to 0 if left and right feel backwards
+
+// Sensitivity levels, as shown in Settings. Each step up needs a little less finger travel;
+// the lowest level needs twice the travel of the middle one, and the highest half of it.
+#define SENSITIVITY_MIN     1
+#define SENSITIVITY_DEFAULT 5
+#define SENSITIVITY_MAX     9
+
+// How much less travel a level needs than the middle level: 0.5 at the lowest, 2 at the highest.
+double sensitivity_factor(int level);
 
 typedef struct {
     int id, x, y;
@@ -35,6 +44,7 @@ typedef enum { G_IDLE, G_PENDING, G_TRACKING, G_IGNORED, G_SETTLING } GestureSta
 
 typedef struct {
     Surface surface;
+    double pad_fraction;        // share of the pad's width that moves one full page
     GestureState state;
     int count, active;          // strip size, and the page index that currently has focus
     double anchor_x, anchor_y;  // finger centroid where tracking started

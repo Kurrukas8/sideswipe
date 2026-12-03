@@ -11,6 +11,7 @@ void nav_init(Nav *nav, NavSurface surface)
 {
     memset(nav, 0, sizeof *nav);
     nav->surface = surface;
+    nav->pad_fraction = NAV_PAD_FRACTION;
 }
 
 bool nav_idle(const Nav *nav)
@@ -73,7 +74,7 @@ void nav_frame(Nav *nav, const Contact *contacts, int count, int pad_width, doub
     }
 
     case NAV_TRACKING: {
-        double amount = (cx - nav->anchor_x) / (pad * NAV_PAD_FRACTION);
+        double amount = (cx - nav->anchor_x) / (pad * nav->pad_fraction);
         if (amount > MAX_AMOUNT) amount = MAX_AMOUNT;
         if (amount < -MAX_AMOUNT) amount = -MAX_AMOUNT;
         nav->amount = amount;

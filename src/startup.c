@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include "gesture.h"
+
 #define APP_NAME     L"Sideswipe"
 #define APP_KEY      L"Software\\Sideswipe"
 #define RUN_KEY      L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
@@ -90,6 +92,33 @@ void setting_set_folder_swipe(bool enabled)
 {
     DWORD value = enabled ? 1 : 0;
     RegSetKeyValueW(HKEY_CURRENT_USER, APP_KEY, L"FolderSwipe", REG_DWORD, &value, sizeof value);
+}
+
+static int read_level(const WCHAR *name)
+{
+    DWORD value = 0, size = sizeof value;
+    if (RegGetValueW(HKEY_CURRENT_USER, APP_KEY, name, RRF_RT_REG_DWORD, NULL, &value, &size) != ERROR_SUCCESS ||
+        value < SENSITIVITY_MIN || value > SENSITIVITY_MAX)
+        return SENSITIVITY_DEFAULT;
+    return (int)value;
+}
+
+int setting_switch_sensitivity(void)
+{
+    return read_level(L"SwitchSensitivity");
+}
+
+int setting_folder_sensitivity(void)
+{
+    return read_level(L"FolderSensitivity");
+}
+
+void setting_set_sensitivity(int switch_level, int folder_level)
+{
+    DWORD value = (DWORD)switch_level;
+    RegSetKeyValueW(HKEY_CURRENT_USER, APP_KEY, L"SwitchSensitivity", REG_DWORD, &value, sizeof value);
+    value = (DWORD)folder_level;
+    RegSetKeyValueW(HKEY_CURRENT_USER, APP_KEY, L"FolderSensitivity", REG_DWORD, &value, sizeof value);
 }
 
 bool startup_windows_swipe_enabled(void)

@@ -15,6 +15,15 @@ void gesture_init(Gesture *g, Surface surface)
 {
     memset(g, 0, sizeof *g);
     g->surface = surface;
+    g->pad_fraction = PAD_FRACTION_PER_PAGE;
+}
+
+double sensitivity_factor(int level)
+{
+    if (level < SENSITIVITY_MIN) level = SENSITIVITY_MIN;
+    if (level > SENSITIVITY_MAX) level = SENSITIVITY_MAX;
+    double half_range = (SENSITIVITY_MAX - SENSITIVITY_MIN) / 2.0;
+    return pow(2.0, (level - SENSITIVITY_DEFAULT) / half_range);
 }
 
 bool gesture_idle(const Gesture *g)
@@ -157,7 +166,7 @@ void gesture_frame(Gesture *g, const Contact *contacts, int count, int pad_width
     }
 
     case G_TRACKING: {
-        double travel = (g->anchor_x - cx) / (pad * PAD_FRACTION_PER_PAGE);
+        double travel = (g->anchor_x - cx) / (pad * g->pad_fraction);
         g->pos = g->base_pos + (SWIPE_LEFT_IS_NEXT ? travel : -travel);
         add_sample(g, now, g->pos);
         g->surface.render(g->surface.ctx, g->pos);
