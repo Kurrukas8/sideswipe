@@ -1,0 +1,27 @@
+# Builds Sideswipe.exe and attaches it to a GitHub release whenever a version tag is pushed:
+#   git tag v0.1.0
+#   git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Build and test
+        shell: pwsh
+        run: ./build.ps1
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Sideswipe.exe
+          generate_release_notes: true

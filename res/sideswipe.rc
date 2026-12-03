@@ -1,0 +1,31 @@
+#include <winver.h>
+
+#define VERSION_NUMBERS 0,1,0,0
+#define VERSION_TEXT    "0.1.0"
+
+1 ICON "sideswipe.ico"
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     VERSION_NUMBERS
+PRODUCTVERSION  VERSION_NUMBERS
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription",  "Sideswipe"
+            VALUE "ProductName",      "Sideswipe"
+            VALUE "FileVersion",      VERSION_TEXT
+            VALUE "ProductVersion",   VERSION_TEXT
+            VALUE "OriginalFilename", "Sideswipe.exe"
+            VALUE "LegalCopyright",   "MIT License"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END
